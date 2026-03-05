@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Assignment Writer</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Just+Another+Hand&family=Kalam&family=Caveat&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+--paper-width:210mm;
+--paper-height:297mm;
+--line-color:#e3e3e3;
+--margin-color:#000000;
+--paper-bg:#ffffff;
+--text-color:#000000;
+}
+
+body{
+background:#f0f2f5;
+margin:0;
+font-family:system-ui;
+padding:20px;
+}
+
+/* controls */
+
+.controls{
+background:white;
+padding:15px;
+border-radius:8px;
+box-shadow:0 2px 10px rgba(0,0,0,.1);
+margin-bottom:20px;
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+align-items:center;
+}
+
+button{
+padding:6px 12px;
+border:none;
+background:#333;
+color:white;
+border-radius:4px;
+cursor:pointer;
+}
+
+button:hover{
+background:#555;
+}
+
+/* pages container */
+
+.pages{
+display:flex;
+flex-direction:column;
+gap:40px;
+align-items:center;
+}
+
+/* paper */
+
+.paper{
+width:var(--paper-width);
+min-height:var(--paper-height);
+background:var(--paper-bg);
+box-shadow:0 4px 12px rgba(0,0,0,.2);
+position:relative;
+}
+
+/* text area */
+
+.content{
+padding:3cm 2.5cm 3cm 3cm;
+
+font-size:20px;        /* base text size */
+line-height:32px;      /* exact line spacing */
+
+font-family:"Just Another Hand", cursive;
+
+outline:none;
+white-space:pre-wrap;
+overflow-wrap:break-word;
+
+color:var(--text-color);
+}
+
+/* perfectly aligned notebook lines */
+
+.ruled .content{
+
+background-image:
+repeating-linear-gradient(
+to bottom,
+transparent 0px,
+transparent 31px,
+var(--line-color) 31px,
+var(--line-color) 32px
+);
+
+background-size:100% 32px;
+
+}
+
+
+/* notebook margin */
+
+.margin::before{
+content:"";
+position:absolute;
+left:2.5cm;
+top:0;
+bottom:0;
+width:2px;
+background:var(--margin-color);
+}
+
+/* page number */
+
+.pageNumber{
+position:absolute;
+bottom:10px;
+right:20px;
+font-size:14px;
+color:#666;
+}
+
+/* print */
+
+@media print{
+
+body{
+background:white;
+}
+
+.controls{
+display:none;
+}
+
+.paper{
+box-shadow:none;
+margin:0;
+page-break-after:always;
+}
+/* cover page */
+
+.cover{
+display:flex;
+justify-content:center;
+align-items:center;
+text-align:center;
+}
+
+.coverContent{
+width:80%;
+font-family:serif;
+}
+
+.college{
+font-size:32px;
+margin-bottom:40px;
+}
+
+.title{
+font-size:28px;
+margin-bottom:50px;
+}
+
+.coverBox{
+text-align:left;
+font-size:20px;
+line-height:40px;
+border:2px solid #333;
+padding:30px;
+border-radius:8px;
+}
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="controls">
+
+<label>
+Font
+<select id="font">
+<option value="Just Another Hand">Just Another Hand</option>
+<option value="Kalam">Kalam</option>
+<option value="Caveat">Caveat</option>
+</select>
+</label>
+
+<label>
+Lines
+<select id="lines">
+<option value="ruled">Ruled</option>
+<option value="plain">Plain</option>
+</select>
+</label>
+
+<label>
+Text Color
+<input type="color" id="textColor" value="#000000">
+</label>
+
+<label>
+Page Color
+<input type="color" id="bgColor" value="#ffffff">
+</label>
+
+<button onclick="addPage()">Add Page</button>
+<button onclick="clearText()">Clear</button>
+<button onclick="window.print()">Print / Save PDF</button>
+
+</div>
+
+<div class="pages" id="pages">
+
+<div class="paper ruled margin">
+
+<div class="content" contenteditable="true"></div>
+
+<div class="pageNumber">1</div>
+
+</div>
+
+</div>
+
+<script>
+
+const pages=document.getElementById("pages")
+
+/* add page */
+
+function addPage(){
+
+const count=document.querySelectorAll(".paper").length+1
+
+const page=document.createElement("div")
+page.className="paper ruled margin"
+
+page.innerHTML=`
+
+<div class="content" contenteditable="true"></div>
+
+<div class="pageNumber">${count}</div>
+
+`
+
+pages.appendChild(page)
+
+saveText()
+
+}
+
+/* clear */
+
+function clearText(){
+
+if(confirm("Clear all pages?")){
+
+localStorage.removeItem("assignmentText")
+
+location.reload()
+
+}
+
+}
+
+/* save */
+
+function saveText(){
+
+let data=[]
+
+document.querySelectorAll(".content").forEach(c=>{
+
+data.push(c.innerHTML)
+
+})
+
+localStorage.setItem("assignmentText",JSON.stringify(data))
+
+}
+
+/* load */
+
+function loadText(){
+
+let saved=localStorage.getItem("assignmentText")
+
+if(!saved) return
+
+saved=JSON.parse(saved)
+
+saved.forEach((t,i)=>{
+
+if(i>0) addPage()
+
+document.querySelectorAll(".content")[i].innerHTML=t
+
+})
+
+}
+
+document.addEventListener("input",saveText)
+
+loadText()
+
+/* change font */
+
+document.getElementById("font").oninput=e=>{
+
+document.querySelectorAll(".content").forEach(c=>{
+
+c.style.fontFamily=e.target.value
+
+})
+
+}
+
+/* change lines */
+
+document.getElementById("lines").oninput=e=>{
+
+document.querySelectorAll(".paper").forEach(p=>{
+
+p.classList.remove("ruled")
+
+if(e.target.value==="ruled"){
+
+p.classList.add("ruled")
+
+}
+
+})
+
+}
+
+/* colors */
+
+document.getElementById("textColor").oninput=e=>{
+
+document.documentElement.style.setProperty("--text-color",e.target.value)
+
+}
+
+document.getElementById("bgColor").oninput=e=>{
+
+document.documentElement.style.setProperty("--paper-bg",e.target.value)
+
+}
+
+document.addEventListener("paste", function(e){
+
+e.preventDefault()
+
+let text=(e.clipboardData || window.clipboardData).getData("text")
+
+document.execCommand("insertText", false, text)
+
+})
+
+</script>
+
+</body>
+</html>
